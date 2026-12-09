@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f5f7">
+<title>GLF Agronomic Audit</title>
+<meta name="claude:search" content="A phone-friendly field form for an orchard agronomic audit. Pick a farm and block, rate each checklist item Meets, Below or Critical, add notes, row and tree, and photos, then submit. Clean light layout with segmented controls, progress tiles and a sticky section switcher, like an iOS settings screen.">
+<style>
+  :root{color-scheme:light;
+    --bg:#f5f5f7;--card:#ffffff;--text:#1d1d1f;--secondary:#86868b;
+    --hairline:rgba(0,0,0,.08);--hairline-soft:rgba(0,0,0,.05);
+    --green:#34c759;--amber:#ff9f0a;--red:#ff3b30;--blue:#0071e3;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg);color:var(--text);
+    font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    font-size:15px;-webkit-font-smoothing:antialiased;
+    padding:40px 20px calc(120px + env(safe-area-inset-bottom));
+  }
+  .wrap{max-width:720px;margin:0 auto}
+  button{font:inherit;color:inherit}
+
+  .head{display:flex;flex-wrap:wrap;gap:12px;align-items:flex-end;justify-content:space-between}
+  h1{font-size:34px;font-weight:700;letter-spacing:-.025em;line-height:1.1}
+  .sub{font-size:13px;color:var(--secondary);margin-top:6px}
+  .status{font-size:12px;font-weight:500;color:var(--secondary);display:inline-flex;align-items:center;gap:6px;
+    background:rgba(0,0,0,.05);border-radius:10px;padding:6px 11px}
+  .status i{width:7px;height:7px;border-radius:50%;background:var(--green)}
+  .status.off i{background:var(--amber)}
+
+  .card{background:var(--card);border-radius:18px;box-shadow:0 1px 2px rgba(0,0,0,.04),0 4px 24px rgba(0,0,0,.04);margin-top:18px}
+  .card>header{padding:17px 20px 4px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .card h2{font-size:17px;font-weight:600;letter-spacing:-.01em}
+  .cap{font-size:12px;color:var(--secondary)}
+  .note{font-size:12.5px;color:var(--secondary);line-height:1.5;padding:4px 20px 14px}
+
+  /* grouped form rows, iOS-settings style */
+  .rows{padding:6px 0 6px}
+  .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 20px;min-height:48px;
+    border-top:1px solid var(--hairline-soft)}
+  .row:first-child{border-top:none}
+  .row>label,.row>.lab{font-size:15px;flex:0 0 auto;max-width:48%}
+  .row.stack{display:block}
+  .row.stack>label,.row.stack>.lab{display:block;max-width:none;margin-bottom:8px}
+  .row small{display:block;font-size:12px;color:var(--secondary);margin-top:2px;font-weight:400}
+  input[type=text],input[type=number],input[type=date],select,textarea{
+    font:inherit;font-size:15px;color:var(--text);border:none;border-radius:10px;background:rgba(0,0,0,.05);
+    padding:9px 12px;outline:none;-webkit-appearance:none;appearance:none;min-width:0;
+  }
+  .row input,.row select{flex:1 1 auto;text-align:right;max-width:60%}
+  .row.stack input,.row.stack select,.row.stack textarea{text-align:left;max-width:none;width:100%}
+  select{padding-right:28px;cursor:pointer;background-image:linear-gradient(45deg,transparent 50%,var(--secondary) 50%),linear-gradient(135deg,var(--secondary) 50%,transparent 50%);
+    background-position:calc(100% - 15px) 55%,calc(100% - 10px) 55%;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+  textarea{width:100%;resize:vertical;min-height:64px;line-height:1.4}
+  input:focus-visible,select:focus-visible,textarea:focus-visible{box-shadow:0 0 0 3px rgba(0,113,227,.3)}
+  ::placeholder{color:#b0b0b5}
+
+  /* segmented control */
+  .seg{display:inline-flex;background:rgba(0,0,0,.05);border-radius:10px;padding:2px;flex-wrap:nowrap}
+  .seg button{font-size:13.5px;font-weight:500;border:none;background:none;padding:7px 13px;border-radius:8px;cursor:pointer;
+    white-space:nowrap;transition:background .15s ease,box-shadow .15s ease}
+  .seg button[aria-pressed="true"]{background:var(--card);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+  .seg button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+  .seg.full{display:flex;width:100%}
+  .seg.full button{flex:1;padding:8px 4px}
+
+  .auto{margin:0 20px 6px;padding:11px 13px;border-radius:12px;background:rgba(0,113,227,.06);font-size:13px;line-height:1.5;color:var(--text)}
+  .auto b{font-weight:600}
+  .auto .src{color:var(--secondary);font-size:11.5px;margin-top:3px}
+  .pre{display:inline-block;font-size:11px;font-weight:600;color:var(--blue);background:rgba(0,113,227,.1);border-radius:6px;padding:1px 6px;margin-left:6px;vertical-align:1px}
+  .card>header .allm{border:none;background:rgba(52,199,89,.12);color:#1a7f37;font-size:12.5px;font-weight:600;border-radius:8px;padding:5px 10px;cursor:pointer;white-space:nowrap}
+  .card>header .allm:disabled{opacity:.4;cursor:default}
+  .resume{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:12px 16px;border-radius:14px;background:var(--card);
+    box-shadow:0 1px 2px rgba(0,0,0,.04),0 4px 24px rgba(0,0,0,.04);font-size:13.5px}
+  .resume span{color:var(--secondary)}
+  .resume button{border:none;border-radius:10px;background:var(--blue);color:#fff;font-size:13.5px;font-weight:600;padding:8px 12px;cursor:pointer;white-space:nowrap}
+  .empty{padding:22px 20px;font-size:14px;color:var(--secondary);line-height:1.5}
+  .more-toggle{all:unset;cursor:pointer;color:var(--blue);font-size:14px;padding:12px 20px 16px;display:block}
+
+  /* summary tiles */
+  .summary{display:flex;background:var(--card);border-radius:18px;margin-top:18px;overflow:hidden;
+    box-shadow:0 1px 2px rgba(0,0,0,.04),0 4px 24px rgba(0,0,0,.04)}
+  .stat{flex:1;padding:14px 16px 13px;border-right:1px solid var(--hairline-soft);min-width:0}
+  .stat:last-child{border-right:none}
+  .stat .k{font-size:12px;font-weight:500;color:var(--secondary)}
+  .stat .v{font-size:24px;font-weight:600;letter-spacing:-.02em;margin-top:4px;font-variant-numeric:tabular-nums}
+  .stat .v small{font-size:13px;font-weight:400;color:var(--secondary);margin-left:2px}
+  .meter{height:4px;background:rgba(0,0,0,.06);border-radius:2px;margin-top:9px;overflow:hidden}
+  .meter i{display:block;height:100%;width:0;border-radius:2px;background:var(--green);transition:width .5s cubic-bezier(.25,.1,.25,1)}
+  .v.amber{color:#c96f00}.v.red{color:#c9251c}
+
+  /* sticky section switcher */
+  .tabs{position:sticky;top:0;z-index:10;margin:18px -20px 0;padding:10px 20px;
+    background:rgba(245,245,247,.85);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px)}
+  .tabs .seg{display:flex;width:100%;overflow-x:auto;scrollbar-width:none}
+  .tabs .seg::-webkit-scrollbar{display:none}
+  .tabs .seg button{flex:1 0 auto;padding:7px 10px}
+  .tabs .cnt{font-size:11px;color:var(--secondary);margin-left:4px;font-variant-numeric:tabular-nums}
+  .intro{font-size:13px;color:var(--secondary);line-height:1.5;margin:14px 4px 0}
+
+  /* checklist items */
+  .item{padding:14px 20px 14px;border-top:1px solid var(--hairline-soft)}
+  .item:first-of-type{border-top:none}
+  .ihead{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+  .ititle{font-size:15px;font-weight:600;letter-spacing:-.01em;line-height:1.3}
+  .isub{font-size:13px;color:var(--secondary);margin-top:2px;line-height:1.35}
+  .when{font-size:11.5px;font-weight:600;color:var(--blue);margin-bottom:3px;letter-spacing:.01em}
+  .info{flex:0 0 auto;border:none;background:rgba(0,0,0,.05);width:28px;height:28px;border-radius:50%;
+    font-size:13px;font-weight:600;color:var(--secondary);cursor:pointer;font-style:italic;font-family:Georgia,serif}
+  .info[aria-expanded="true"]{background:rgba(0,113,227,.12);color:var(--blue)}
+  .std{display:grid;gap:6px;margin-top:10px;padding:11px 13px;border-radius:12px;background:rgba(0,0,0,.03);font-size:13px;line-height:1.45}
+  .std b{font-weight:600}
+  .std .m b{color:#1a7f37}.std .b b{color:#c96f00}
+  .std .src{color:var(--secondary)}
+  .std[hidden]{display:none}
+  .dia{color:var(--secondary);font-size:11px}
+
+  .rate{display:flex;gap:6px;margin-top:11px}
+  .rate button{flex:1;border:none;border-radius:10px;padding:10px 4px;font-size:14px;font-weight:600;cursor:pointer;
+    background:rgba(0,0,0,.05);color:var(--text);transition:background .15s ease,color .15s ease}
+  .rate button:focus-visible{outline:2px solid var(--blue);outline-offset:1px}
+  .rate button[data-r=meets][aria-pressed=true]{background:var(--green);color:#fff}
+  .rate button[data-r=below][aria-pressed=true]{background:var(--amber);color:#fff}
+  .rate button[data-r=critical][aria-pressed=true]{background:var(--red);color:#fff}
+
+  .follow{margin-top:10px;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+  .follow[hidden]{display:none}
+  .follow .line{display:flex;gap:8px}
+  .follow input[type=text]{flex:1;text-align:left;min-width:0}
+  .photo{border:none;border-radius:10px;background:rgba(0,113,227,.1);color:var(--blue);font-size:14px;font-weight:500;
+    padding:9px 13px;cursor:pointer;white-space:nowrap}
+  .thumbs{display:flex;gap:6px;flex-wrap:wrap}
+  .thumbs:empty{display:none}
+  .thumbs span{position:relative}
+  .thumbs img{width:58px;height:58px;object-fit:cover;border-radius:9px;display:block}
+  .thumbs button{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:2px solid #fff;
+    background:#1d1d1f;color:#fff;font-size:11px;line-height:1;cursor:pointer}
+  .alert{font-size:12.5px;color:#c9251c;background:rgba(255,59,48,.08);border-radius:10px;padding:8px 11px;line-height:1.4}
+  .prev{margin-top:9px;font-size:12px;color:var(--secondary)}
+  .chip{display:inline-block;padding:2px 8px;border-radius:7px;font-size:12px;font-weight:600;margin-right:4px}
+  .chip.meets{background:rgba(52,199,89,.12);color:#1a7f37}
+  .chip.below{background:rgba(255,159,10,.14);color:#a85c00}
+  .chip.critical{background:rgba(255,59,48,.12);color:#c9251c}
+
+  .opts{display:flex;flex-wrap:wrap;gap:6px}
+  .opts button{border:none;border-radius:10px;background:rgba(0,0,0,.05);padding:8px 12px;font-size:14px;font-weight:500;cursor:pointer}
+  .opts button[aria-pressed=true]{background:var(--blue);color:#fff}
+
+  /* bottom bar */
+  .bar{position:fixed;left:0;right:0;bottom:0;z-index:20;padding:12px 20px calc(12px + env(safe-area-inset-bottom));
+    background:rgba(245,245,247,.85);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
+    border-top:1px solid var(--hairline-soft)}
+  .bar .in{max-width:720px;margin:0 auto;display:flex;gap:12px;align-items:center}
+  .bar .meta{flex:1;font-size:12px;color:var(--secondary);line-height:1.35;min-width:0}
+  .bar .meta b{color:var(--text);font-weight:600;font-size:13px}
+  .primary{border:none;border-radius:12px;background:var(--blue);color:#fff;font-size:16px;font-weight:600;padding:13px 22px;cursor:pointer;white-space:nowrap}
+  .primary:hover{background:#0062c4}
+  .primary:disabled{background:rgba(0,0,0,.12);color:rgba(0,0,0,.35);cursor:default}
+  .link{border:none;background:none;color:var(--blue);font-size:14px;cursor:pointer;padding:4px 2px}
+
+  /* sheet */
+  .sheet{display:none;position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.28);
+    -webkit-backdrop-filter:saturate(120%) blur(6px);backdrop-filter:saturate(120%) blur(6px);
+    align-items:flex-end;justify-content:center;padding:16px}
+  .sheet.show{display:flex}
+  .sheetCard{background:var(--card);border-radius:18px;box-shadow:0 8px 40px rgba(0,0,0,.18);padding:24px 22px 18px;max-width:420px;width:100%;animation:up .22s cubic-bezier(.25,.1,.25,1)}
+  @media (min-width:700px){.sheet{align-items:center}}
+  @keyframes up{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+  .sheetCard h2{font-size:20px;font-weight:600;letter-spacing:-.02em}
+  .sheetCard p{font-size:14px;color:var(--secondary);line-height:1.5;margin:8px 0 16px}
+  .sheetCard ul{list-style:none;margin:0 0 16px;font-size:14px;display:grid;gap:6px}
+  .sheetCard .acts{display:flex;gap:10px;justify-content:flex-end;align-items:center}
+
+  .toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;
+    background:rgba(29,29,31,.92);color:#fff;font-size:13.5px;font-weight:500;padding:10px 16px;border-radius:12px;
+    opacity:0;pointer-events:none;transition:opacity .2s ease}
+  .toast.show{opacity:1}
+  .hidden{display:none!important}
+
+  @media (max-width:520px){
+    body{padding:28px 16px calc(120px + env(safe-area-inset-bottom))}
+    h1{font-size:30px}
+    .tabs{margin:16px -16px 0;padding:10px 16px}
+    .row,.item,.card>header{padding-left:16px;padding-right:16px}
+    .stat{padding:12px 12px 11px}.stat .v{font-size:21px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="head">
+    <div>
+      <h1>Agronomic Audit</h1>
+      <div class="sub">Yield-limiting factors · 2026 post-mortem and 2027 season</div>
+    </div>
+    <span class="status" id="status"><i></i><span>Online</span></span>
+  </div>
+
+  <!-- Block setup -->
+  <section class="card">
+    <header><h2>Block</h2><span class="cap" id="draftNote"></span></header>
+    <div class="rows">
+      <div class="row"><label for="farm">Farm</label><select id="farm"></select></div>
+      <div class="row"><label for="block">Block</label><select id="block"><option value="">Whole farm</option></select></div>
+      <div class="auto hidden" id="auto"></div>
+      <div class="row"><span class="lab">Crop</span>
+        <div class="seg" data-field="crop"><button data-v="almond" aria-pressed="true">Almond</button><button data-v="pistachio">Pistachio</button></div></div>
+      <div class="row"><span class="lab">Organic</span>
+        <div class="seg" data-field="organic"><button data-v="no" aria-pressed="true">No</button><button data-v="yes">Yes</button></div></div>
+      <div class="row"><label for="who">Your name</label><input type="text" id="who" placeholder="Name" autocomplete="name"></div>
+      <div class="row stack"><span class="lab">Your role</span>
+        <div class="seg full" data-field="role"><button data-v="FM" aria-pressed="true">FM</button><button data-v="AM">AM</button><button data-v="AG">AG</button><button data-v="Agronomy">Agronomy</button></div></div>
+    </div>
+    <div id="details" class="rows hidden" style="padding-top:0">
+      <div class="row"><label for="fm">Farm Manager</label><input type="text" id="fm" placeholder="Name"></div>
+      <div class="row"><label for="variety">Variety mix</label><input type="text" id="variety" placeholder="e.g. Nonpareil / Monterey"></div>
+      <div class="row"><label for="acres">Acres</label><input type="number" id="acres" inputmode="decimal" placeholder="0"></div>
+      <div class="row"><label for="planted">Year planted</label><input type="number" id="planted" inputmode="numeric" placeholder="2015"></div>
+      <div class="row"><label for="rootstock">Rootstock</label><input type="text" id="rootstock" placeholder="e.g. Krymsk 86"></div>
+    </div>
+    <button class="more-toggle" id="detailsBtn">Block details</button>
+  </section>
+
+  <!-- Progress -->
+  <div class="summary">
+    <div class="stat"><div class="k">Rated</div><div class="v" id="sRated">0<small>/0</small></div><div class="meter"><i id="sMeter"></i></div></div>
+    <div class="stat"><div class="k">Below</div><div class="v amber" id="sBelow">0</div></div>
+    <div class="stat"><div class="k">Critical</div><div class="v red" id="sCrit">0</div></div>
+  </div>
+
+  <nav class="tabs"><div class="seg" id="tabs"></div></nav>
+  <div id="content"></div>
+
+</div>
+
+<div class="bar"><div class="in">
+  <div class="meta" id="barMeta"><b>Nothing rated yet</b><br>Ratings save on this phone as you go</div>
+  <button class="primary" id="submit" disabled>Submit</button>
+</div></div>
+
+<div class="sheet" id="sheet"><div class="sheetCard" id="sheetCard"></div></div>
+<div class="toast" id="toast"></div>
+<input type="file" id="cam" accept="image/*" capture="environment" class="hidden">
+
+<script>
+/* ───────────── Connection ─────────────
+   Fill these two to send submissions to Supabase (see schema.sql).
+   Left blank, the form still works: submissions queue on the phone. */
+const CONFIG = {
+  supabaseUrl: "",      // e.g. https://xxxx.supabase.co
+  supabaseKey: "",      // anon public key
+  photoBucket: "audit-photos"
+};
+
+/* ───────────── Farms ───────────── */
+const FARMS = {
+  GLF1:"Oscar",GLF3:"",GLF4:"Pablo",GLF5:"Oscar",GLF6:"Oscar",GLF7:"Armando",GLF9:"Dave",GLF10:"Pablo",
+  GLF12:"Amalia",GLF13:"Amalia",GLF14:"Pablo",GLF15:"Dave",GLF16:"Amalia",GLF17:"Oscar",GLF18:"Oscar",
+  GLF19:"Gerardo",GLF21:"Dave",GLF22:"Amalia",GLF23:"Armando",GLF24:"Gerardo",GLF25:"Gerardo",
+  GLF26:"Gerardo",GLF27:"Armando",GLF28:""
+};
+
+/* ───────────── Checklist v1.0 (Nov 5, 2026 draft) ─────────────
+   crop: a = almond only, p = pistachio only, b = both.
+   Pistachio blocks see shared items + Part C; almond blocks see shared + almond items. */
+const PARTS = [
+  {id:"A", tab:"Walk", title:"Part A · Field walk now", intro:"Dormant season, Nov–Feb. One walk, about 60–90 minutes: two diagonals plus one edge row facing the highest-risk neighbor. Score 20 trees across the route and photograph every Below or Critical item with its row and tree.",
+   groups:[
+    ["Water",[
+      ["A-W1","b","Irrigation coverage: wetting pattern on 20 trees","Even coverage across the block","Dry or waterlogged zones, or 5%+ of trees not wetted ◆"],
+      ["A-W2","b","Salt signs: white crust on berms, burned leaves still on trees","None","Visible in patches or on several trees"]]],
+    ["Nutrition",[
+      ["A-N1","b","2026 shoot growth on 10 trees","Similar to the best blocks of the same age and variety","Clearly shorter"],
+      ["A-N2","a","Spur health and flower bud set on 10 trees","Healthy spurs, good bud set","Sparse buds, weak or dead spurs"]]],
+    ["Pest and disease",[
+      ["A-P1","a","Mummies on trees and ground","Under 2 per tree ◆, on track to be clean by Feb 1","2+ per tree, or ground mummies not mowed"],
+      ["A-P2","a","Cankers, gumming, dead wood, crown or trunk rot","Severity 0–1","Severity 2–3, or new cankers"],
+      ["A-P3","b","Overwintering pests on wood: scale, borers","Below threshold ◆","Above threshold"],
+      ["A-P4","a","Neighbor risk: abandoned or poorly sanitized orchards nearby","None, or edge monitoring planned","Unmanaged hosts and no plan"],
+      ["A-P5","b","Weeds on berms","Clean, or on track to be controlled before bloom","Competing for water or blocking emitters"]]],
+    ["Orchard",[
+      ["A-O1","b","Tree condition: dieback, broken limbs, sunburn, shaker damage","5% or fewer of sampled trees ◆","More than 5%, or spreading dieback"],
+      ["A-O2","b","Stand: missing, dead or declining trees","Under 3% ◆","3% or more"],
+      ["A-O3","b","Rootstock suckers and trunk damage","None","On more than 5% of trees ◆"],
+      ["A-O4","a","Pollinizers: rows present and healthy","Present at design ratio and healthy","Missing or weak"]]],
+    ["Site",[
+      ["A-S1","b","Drainage after rain or irrigation","No standing water after 24 hours","Ponding, crusting or runoff"],
+      ["A-S2","b","Compaction: probe at 3 spots","Probe reaches 18–24 in. in moist soil ◆","Hard layer shallower"],
+      ["A-S3","b","Frost-prone low spots","None, or already managed","Low spots with past frost damage"]]]
+  ]},
+  {id:"B", tab:"Records", title:"Part B · 2026 season records", intro:"How the 2026 season went, from tissue results, water records and grade sheets. FMs and AMs pull the records; Jose reviews them with the FM.",
+   groups:[
+    ["Water",[
+      ["B-W1","a","Water applied vs. crop ETc","90%+ of ETc met ◆, no deficit at sensitive stages (bloom to hull split)","Under 90%, or a deficit at a sensitive stage","Hortau, meters, district records"],
+      ["B-W2","b","Distribution uniformity","85%+ ◆, tested within 3 years","Under 85%, or no recent test","Latest DU test"],
+      ["B-W3","a","Water quality","EC under 1.0 dS/m, Cl under 3 meq/L, B under 0.5 ppm ◆","Above any limit","Well and surface tests, end of summer"],
+      ["B-W4","a","Root-zone salinity","ECe under 1.5 dS/m, B under 0.5 ppm ◆","Above any limit","Soil samples at 0–1, 1–3, 3–5 ft (sample now if over 2 years old)"]]],
+    ["Nutrition",[
+      ["B-N1","a","July leaf tissue","N 2.2–2.5%, K 1.4%+ ◆; B and Zn in UC sufficiency range","Outside range","Lab results"],
+      ["B-N2","a","Hull boron at harvest (if sampled)","80–150 ppm ◆","Outside range","Lab results"],
+      ["B-N3","b","Fertility applied vs. plan","N matched to crop demand and timing (~68 lb N per 1,000 lb kernel, ~80% by end of June ◆)","Short, late or excessive","FM PO sheet, FvB"],
+      ["B-N4","b","Soil fertility","pH, OM, CEC and K in Playbook range, tested within 3 years","Out of range, or no recent test","Latest soil test"]]],
+    ["Pest and disease",[
+      ["B-P1","a","Rejects and insect damage","Insect damage 2% or less ◆, and at or better than the 3-year average","Above either","Huller grade sheets"],
+      ["B-P2","a","Disease pressure","Treated on time; severity stayed 0–1","Reached severity 2–3, or sprays were late","AG field visit reports, PCA recs"],
+      ["B-P3","b","NOW monitoring and spray timing","Monitored; sprays timed to flights","No monitoring, or sprays off timing","Traps, Semios, degree-days, PUR"],
+      ["B-P4","b","PCA recommendations vs. applications","Applied as recommended, on time","Gaps or delays","PCA recs, Agrian PUR"]]],
+    ["Orchard",[
+      ["B-O1","a","2026 and 3-year yield vs. the FM's potential","At or above potential for age and variety (+33% organic adjustment)","Below potential","Harvest tracker; state and county averages"],
+      ["B-O2","b","Block profile: age, rootstock, variety mix, density","Fits the site","Mismatch (likely structural)","Block records"],
+      ["B-O3","a","Pollination","Contracted rate placed and checked; bloom weather fair","Hives short or weak, or poor bloom weather","Hive contracts, strength checks, bloom weather"]]],
+    ["Site",[
+      ["B-S1","a","Winter chill","Met variety requirement","Short of requirement","Weather station"],
+      ["B-S2","b","Frost at bloom","No loss in 2026, and none in 2 of the last 5 years","Loss in 2026, or repeated","Weather records"],
+      ["B-S3","b","Soil profile","No limiting layers, or already ripped","Limiting layer present","Soil survey, backhoe pits"]]]
+  ]},
+  {id:"C", tab:"Pistachio", crop:"p", title:"Part C · Pistachio program", intro:"Pistachio standards, used in place of the almond-only items. Shared items in Parts A and B still apply.",
+   groups:[
+    ["Field walk now",[
+      ["C-W1","p","Botryosphaeria: cankers, blighted shoots and clusters, dead wood","Severity 0–1","Severity 2–3, or new spread"],
+      ["C-W2","p","Pruning sanitation: infected wood pruned and removed from the block","Done or scheduled this dormant season","Infected wood left in trees or on the ground"],
+      ["C-W3","p","Nuts left on trees and ground (NOW)","Under 2 per tree by Feb 1 ◆; ground nuts destroyed","Above"],
+      ["C-W4","p","Male trees: number, placement, health","At the block's design ratio, healthy and evenly spread ◆","Missing, weak or clustered"],
+      ["C-W5","p","Neighbor hosts: almonds, figs, abandoned orchards","None unmanaged within about half a mile, or edge monitoring planned","Unmanaged hosts and no plan"]]],
+    ["2026 season records",[
+      ["C-R1","p","2-year average yield vs. the FM's potential","At or above potential for age and variety","Below potential","Harvest tracker"],
+      ["C-R2","p","Alternate bearing","Swings within the block's history","Widening swings","Yield history"],
+      ["C-R3","p","Winter chill vs. cultivar requirement","Met the cultivar's requirement (Kerman needs more than Golden Hills or Lost Hills)","Short of requirement","Weather station (chill portions)"],
+      ["C-R4","p","Budbreak and male–female bloom overlap","Even budbreak, good overlap","Uneven budbreak or poor overlap","FM and AG bloom notes"],
+      ["C-R5","p","Blank percentage (kept separate from aborted nuts and other defects)","At or better than the 3-year average and variety norm","Worse than either","Grade sheets, cluster samples"],
+      ["C-R6","p","Split percentage and early nut drop","At or above block history; normal drop","Below history, or heavy drop","Grade sheets, field notes"],
+      ["C-R7","p","Shell staining and kernel quality","At or better than block history","Worse than history","Grade sheets"],
+      ["C-R8","p","NOW damage","At or better than block history ◆","Worse than history","Grade sheets"],
+      ["C-R9","p","Harvest timing and shake-to-huller time","Shaken at good hull separation; at the huller within 24 hours ◆","Shaken late, or longer than 24 hours","Harvest records"],
+      ["C-R10","p","Botryosphaeria and Alternaria pressure","Treated on time; severity stayed 0–1","Reached severity 2–3, or sprays were late","AG field visit reports, PCA recs"],
+      ["C-R11","p","July leaf tissue","N 2.2–2.5%, K 1.8–2.0% ◆; B and Zn in UC sufficiency range","Outside range","Lab results"],
+      ["C-R12","p","Water by stage, and salinity","No deficit in Stage 1 or Stage 3; salts within pistachio limits set by AG","Deficit at those stages, or above limits","Hortau, water and soil tests"]]]
+  ]},
+  {id:"D", tab:"2027", title:"Part D · In-season 2027", intro:"Rate these when the crop stage comes. Each one shows when it's due.",
+   groups:[
+    ["Bloom",[
+      ["D-1","a","Bee strength and pollinizer bloom overlap","Hives at block rate, 8+ frames ◆; pollinizers overlap the main variety","","", "Feb–Mar · bloom"],
+      ["D-2","p","Budbreak and male–female bloom overlap","Even budbreak, good overlap","","", "Mar–Apr · bloom"],
+      ["D-3","b","Frost and bloom disease","No frost loss; disease severity 0–1","","", "Bloom"]]],
+    ["Spring and summer",[
+      ["D-4","b","Leaf color, deficiency symptoms, shoot growth","Uniform color; symptoms on fewer than 3 of 20 trees ◆","","", "Apr–Jun"],
+      ["D-5","b","Pressure chamber on 5 trees","Within the block's target for crop and stage ◆","","", "Apr–Sep · monthly"],
+      ["D-6","b","Pest and disease scouting: mites, peach twig borer, NOW, true bugs, hull rot, Botryosphaeria, Alternaria","Below economic thresholds ◆; severity 0–1","","", "Apr–Sep · every walk"],
+      ["D-7","b","Crop load and nut development vs. yield projection","Matches the projection","","", "May–Jul"],
+      ["D-8","b","Leaf tissue sampling","Within the ranges in Parts B and C","","", "July"],
+      ["D-9","a","NOW egg traps and hull split spray timing","Sprays timed to egg-trap counts","","", "Jun–Jul · hull split"]]],
+    ["Pre-harvest and harvest",[
+      ["D-10","p","Blank sampling from representative clusters","At or better than block history","","", "Jul–Aug"],
+      ["D-11","p","Split, staining and early nut drop","At or better than block history","","", "Aug–Sep · pre-harvest"],
+      ["D-12","b","Harvest timing (almond hull split; pistachio hull separation)","Shaken on time; no delay to the huller","","", "Harvest"]]]
+  ]}
+];
+
+const POTENTIAL = [
+  {id:"avg3",type:"num",label:"Average yield, last 3 seasons",hint:"lb/ac · pistachios on 2-year averages"},
+  {id:"potential",type:"num",label:"Yield potential for this site",hint:"lb/ac"},
+  {id:"basis",type:"text",label:"What that number is based on",hint:"Best years, comparable blocks, top quartile"},
+  {id:"reach",type:"opt",label:"Can the block reach it?",opts:["Now, with fixes","In time"]},
+  {id:"howlong",type:"opt",label:"How long to get there",opts:["1 season","2–3 seasons","4+ seasons"]},
+  {id:"gap",type:"opt",label:"Main type of gap",opts:["Fixable","Structural","Developing orchard"],
+   help:"Fixable = nutrition, irrigation scheduling, sanitation, pest control. Structural = site, rootstock, variety or stand. Developing = not yet at mature bearing age."},
+  {id:"barrier",type:"area",label:"What stands in the way"}
+];
+
+/* ───────────── State ───────────── */
+const $ = s => document.querySelector(s);
+const LS = {
+  get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
+  set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+};
+const memStore = {}; // fallback if storage is unavailable
+let S = {
+  farm:"", block:"", crop:"almond", organic:"no", role:"FM", who:"",
+  info:{fm:"",variety:"",acres:"",planted:"",rootstock:""},
+  potential:{}, ratings:{}, tab:"P"
+};
+let prevRatings = {};
+const key = () => "glf-audit:draft:"+S.farm+"|"+(S.block||"*");
+
+function allItems(){
+  const out=[];
+  PARTS.forEach(p=>p.groups.forEach(g=>g[1].forEach(it=>out.push({part:p.id,group:g[0],id:it[0],crop:it[1],title:it[2],meets:it[3],below:it[4],source:it[5]||"",when:it[6]||""}))));
+  return out;
+}
+const ITEMS = allItems();
+const ITEM_BY_ID = Object.fromEntries(ITEMS.map(i=>[i.id,i]));
+const applies = it => it.crop==="b" || (it.crop==="a" && S.crop==="almond") || (it.crop==="p" && S.crop==="pistachio");
+const visibleParts = () => PARTS.filter(p=>!p.crop || (p.crop==="p" && S.crop==="pistachio"));
+
+/* ───────────── Rendering ───────────── */
+function esc(s){return String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+function dia(s){return esc(s).replace(/◆/g,'<span class="dia" title="Starting point, to confirm with AG">◆</span>')}
+
+function renderTabs(){
+  const tabs=[{id:"P",tab:"Potential"}].concat(visibleParts());
+  if(!tabs.find(t=>t.id===S.tab)) S.tab="A";
+  $("#tabs").innerHTML = tabs.map(t=>{
+    let c="";
+    if(t.id!=="P"){
+      const its=ITEMS.filter(i=>i.part===t.id&&applies(i));
+      const r=its.filter(i=>S.ratings[i.id]?.rating).length;
+      c=`<span class="cnt">${r}/${its.length}</span>`;
+    }
+    return `<button data-tab="${t.id}" aria-pressed="${t.id===S.tab}">${t.tab}${c}</button>`;
+  }).join("");
+}
+
+function renderContent(){
+  const el=$("#content");
+  if(S.tab==="P"){ el.innerHTML=renderPotential(); return; }
+  const p=PARTS.find(x=>x.id===S.tab);
+  let h=`<p class="intro">${esc(p.intro)}</p>`;
+  p.groups.forEach(g=>{
+    const its=g[1].map(a=>ITEM_BY_ID[a[0]]).filter(applies);
+    if(!its.length) return;
+    h+=`<section class="card"><header><h2>${esc(g[0])}</h2><span class="cap">${its.filter(i=>S.ratings[i.id]?.rating).length} of ${its.length}</span></header><div>`;
+    its.forEach(it=>h+=renderItem(it));
+    h+=`</div></section>`;
+  });
+  el.innerHTML=h;
+}
+
+function splitTitle(t){const i=t.indexOf(": ");return i>0?[t.slice(0,i),t.slice(i+2)]:[t,""]}
+
+function renderItem(it){
+  const r=S.ratings[it.id]||{};
+  const [t,sub]=splitTitle(it.title);
+  const showFollow = r.rating==="below"||r.rating==="critical";
+  const prev=prevRatings[it.id];
+  return `<div class="item" data-id="${it.id}">
+    <div class="ihead"><div>${it.when?`<div class="when">${esc(it.when)}</div>`:""}
+      <div class="ititle">${esc(t)}</div>${sub?`<div class="isub">${esc(sub)}</div>`:""}</div>
+      <button class="info" data-act="info" aria-expanded="false" aria-label="Standard">i</button></div>
+    <div class="std" hidden>
+      <div class="m"><b>Meets</b> · ${dia(it.meets)}</div>
+      ${it.below?`<div class="b"><b>Below</b> · ${dia(it.below)}</div>`:""}
+      ${it.source?`<div class="src">Source: ${esc(it.source)}</div>`:""}
+    </div>
+    <div class="rate">
+      ${["meets","below","critical"].map(v=>`<button data-r="${v}" aria-pressed="${r.rating===v}">${v[0].toUpperCase()+v.slice(1)}</button>`).join("")}
+    </div>
+    <div class="follow" ${showFollow?"":"hidden"}>
+      ${r.rating==="critical"?`<div class="alert">Critical: tell the AM and Jose today.</div>`:""}
+      <textarea data-f="note" placeholder="What you saw and the follow-up">${esc(r.note||"")}</textarea>
+      <div class="line"><input type="text" data-f="loc" placeholder="Row / tree" value="${esc(r.loc||"")}"><button class="photo" data-act="photo">＋ Photo</button></div>
+      <div class="thumbs">${(r.photos||[]).map((p,i)=>`<span><img src="${p}" alt=""><button data-act="rmphoto" data-i="${i}" aria-label="Remove">✕</button></span>`).join("")}</div>
+    </div>
+    ${prev?`<div class="prev">Last rated <span class="chip ${prev.rating}">${prev.rating[0].toUpperCase()+prev.rating.slice(1)}</span>${esc(prev.by||"")} · ${fmtDate(prev.at)}${prev.note?" · "+esc(prev.note):""}</div>`:""}
+  </div>`;
+}
+
+function renderPotential(){
+  let h=`<p class="intro">The FM fills this in before the walk. It sets the target the rest of the checklist is measured against.</p><section class="card"><div class="rows">`;
+  POTENTIAL.forEach(q=>{
+    const v=S.potential[q.id]??"";
+    if(q.type==="num") h+=`<div class="row"><label for="p-${q.id}">${esc(q.label)}<small>${esc(q.hint)}</small></label><input id="p-${q.id}" data-p="${q.id}" type="number" inputmode="numeric" placeholder="lb/ac" value="${esc(v)}"></div>`;
+    else if(q.type==="text") h+=`<div class="row stack"><label for="p-${q.id}">${esc(q.label)}</label><input id="p-${q.id}" data-p="${q.id}" type="text" placeholder="${esc(q.hint)}" value="${esc(v)}"></div>`;
+    else if(q.type==="area") h+=`<div class="row stack"><label for="p-${q.id}">${esc(q.label)}</label><textarea id="p-${q.id}" data-p="${q.id}" placeholder="Main limiting factors">${esc(v)}</textarea></div>`;
+    else h+=`<div class="row stack"><span class="lab">${esc(q.label)}${q.help?`<small>${esc(q.help)}</small>`:""}</span><div class="opts" data-popt="${q.id}">${q.opts.map(o=>`<button aria-pressed="${v===o}">${esc(o)}</button>`).join("")}</div></div>`;
+  });
+  return h+`</div></section>`;
+}
+
+function renderSummary(){
+  const its=ITEMS.filter(i=>applies(i)&&i.part!=="D");
+  const rated=its.filter(i=>S.ratings[i.id]?.rating).length;
+  const all=Object.values(S.ratings).filter(r=>r.rating);
+  const below=all.filter(r=>r.rating==="below").length, crit=all.filter(r=>r.rating==="critical").length;
+  $("#sRated").innerHTML=`${rated}<small>/${its.length}</small>`;
+  $("#sMeter").style.width=(its.length?rated/its.length*100:0)+"%";
+  $("#sBelow").textContent=below; $("#sCrit").textContent=crit;
+  const n=all.length, pf=Object.values(S.potential).some(v=>v!==""&&v!=null);
+  $("#submit").disabled=!(S.farm&&S.who&&(n||pf));
+  $("#barMeta").innerHTML = !S.farm ? `<b>Pick a farm to start</b><br>Ratings save on this phone as you go`
+    : !S.who ? `<b>Add your name</b><br>So the team knows who rated what`
+    : `<b>${n} rating${n===1?"":"s"}${pf?" + yield view":""}</b><br>${S.farm}${S.block?" · "+esc(S.block):" · whole farm"} · saved on this phone`;
+  renderTabs();
+}
+
+function renderAll(){
+  $("#farm").value=S.farm; $("#block").value=S.block; $("#who").value=S.who;
+  ["fm","variety","acres","planted","rootstock"].forEach(k=>$("#"+k).value=S.info[k]||"");
+  document.querySelectorAll(".seg[data-field]").forEach(sg=>sg.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.v===S[sg.dataset.field])));
+  renderTabs(); renderContent(); renderSummary(); renderStatus();
+}
+
+/* ───────────── Drafts ───────────── */
+let saveT;
+function save(){
+  clearTimeout(saveT);
+  saveT=setTimeout(()=>{
+    LS.set("glf-audit:me",{who:S.who,role:S.role});
+    if(!S.farm) return;
+    LS.set(key(),{crop:S.crop,organic:S.organic,info:S.info,potential:S.potential,ratings:S.ratings,at:Date.now()});
+    $("#draftNote").textContent="Draft saved";
+  },300);
+}
+function loadDraft(){
+  const d=LS.get(key(),null);
+  S.ratings={}; S.potential={};
+  S.info={fm:FARMS[S.farm]||"",variety:"",acres:"",planted:"",rootstock:""};
+  if(d){ Object.assign(S,{crop:d.crop||S.crop,organic:d.organic||"no",potential:d.potential||{},ratings:d.ratings||{}}); S.info=Object.assign(S.info,d.info||{}); }
+  $("#draftNote").textContent=d?"Draft restored":"";
+  fetchPrev();
+}
+
+/* ───────────── Backend (Supabase REST) ───────────── */
+const online = () => !!(CONFIG.supabaseUrl && CONFIG.supabaseKey);
+function sbHeaders(extra){return Object.assign({apikey:CONFIG.supabaseKey,Authorization:"Bearer "+CONFIG.supabaseKey},extra||{})}
+
+async function fetchPrev(){
+  prevRatings={};
+  if(!online()||!S.farm) return;
+  try{
+    let q=`${CONFIG.supabaseUrl}/rest/v1/audit_ratings?select=item_id,rating,note,submitted_by,created_at&farm=eq.${encodeURIComponent(S.farm)}&order=created_at.desc&limit=500`;
+    q+= S.block ? `&block=eq.${encodeURIComponent(S.block)}` : `&block=is.null`;
+    const r=await fetch(q,{headers:sbHeaders()});
+    if(!r.ok) return;
+    (await r.json()).forEach(x=>{ if(!prevRatings[x.item_id]) prevRatings[x.item_id]={rating:x.rating,by:x.submitted_by,at:x.created_at,note:x.note}; });
+    renderContent();
+  }catch(e){}
+}
+
+function dataUrlToBlob(u){const [h,b]=u.split(",");const m=h.match(/:(.*?);/)[1];const bin=atob(b);const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:m})}
+
+async function send(sub){
+  // photos → storage
+  for(const r of sub.ratings){
+    const urls=[];
+    for(let i=0;i<(r.photos||[]).length;i++){
+      const path=`${sub.farm}/${sub.id}/${r.item_id}-${i}.jpg`;
+      const res=await fetch(`${CONFIG.supabaseUrl}/storage/v1/object/${CONFIG.photoBucket}/${path}`,{method:"POST",headers:sbHeaders({"Content-Type":"image/jpeg","x-upsert":"true"}),body:dataUrlToBlob(r.photos[i])});
+      if(!res.ok) throw new Error("photo upload "+res.status);
+      urls.push(`${CONFIG.photoBucket}/${path}`);
+    }
+    r.photo_paths=urls;
+  }
+  const head={id:sub.id,created_at:sub.created_at,farm:sub.farm,block:sub.block||null,crop:sub.crop,organic:sub.organic==="yes",
+    submitted_by:sub.who,role:sub.role,block_info:sub.info,potential:sub.potential,checklist_version:"1.0"};
+  let res=await fetch(`${CONFIG.supabaseUrl}/rest/v1/audit_submissions`,{method:"POST",headers:sbHeaders({"Content-Type":"application/json",Prefer:"return=minimal,resolution=ignore-duplicates"}),body:JSON.stringify(head)});
+  if(!res.ok && res.status!==409) throw new Error("submission "+res.status);
+  if(sub.ratings.length){
+    const rows=sub.ratings.map(r=>({submission_id:sub.id,created_at:sub.created_at,farm:sub.farm,block:sub.block||null,crop:sub.crop,
+      part:r.part,item_id:r.item_id,item:r.item,rating:r.rating,note:r.note||null,location:r.loc||null,photo_paths:r.photo_paths||[],submitted_by:sub.who,role:sub.role}));
+    res=await fetch(`${CONFIG.supabaseUrl}/rest/v1/audit_ratings`,{method:"POST",headers:sbHeaders({"Content-Type":"application/json",Prefer:"return=minimal"}),body:JSON.stringify(rows)});
+    if(!res.ok) throw new Error("ratings "+res.status);
+  }
+}
+
+function outbox(){return LS.get("glf-audit:outbox",memStore.outbox||[])}
+function setOutbox(o){memStore.outbox=o;LS.set("glf-audit:outbox",o)}
+async function flush(){
+  if(!online()||!navigator.onLine) return;
+  const o=outbox(); const keep=[];
+  for(const s of o){ try{await send(s)}catch(e){keep.push(s)} }
+  setOutbox(keep); renderStatus();
+  if(o.length&&!keep.length) toast(`${o.length} queued submission${o.length>1?"s":""} sent`);
+}
+function renderStatus(){
+  const n=outbox().length, st=$("#status");
+  const ok=online()&&navigator.onLine;
+  st.classList.toggle("off",!ok);
+  st.querySelector("span").textContent = !online() ? (n?`Saved on phone · ${n}`:"Not connected yet")
+    : !navigator.onLine ? `Offline${n?" · "+n+" queued":""}` : (n?`${n} queued`:"Online");
+}
+
+/* ───────────── Submit ───────────── */
+function buildSubmission(){
+  const ratings=Object.entries(S.ratings).filter(([id,r])=>r.rating&&ITEM_BY_ID[id]&&applies(ITEM_BY_ID[id]))
+    .map(([id,r])=>({item_id:id,part:ITEM_BY_ID[id].part,item:ITEM_BY_ID[id].title,rating:r.rating,note:r.note||"",loc:r.loc||"",photos:r.photos||[]}));
+  return {id:(crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(16).slice(2)),created_at:new Date().toISOString(),
+    farm:S.farm,block:S.block,crop:S.crop,organic:S.organic,who:S.who,role:S.role,info:S.info,potential:S.potential,ratings};
+}
+function confirmSubmit(){
+  const sub=buildSubmission();
+  const c=sub.ratings.filter(r=>r.rating==="critical"), b=sub.ratings.filter(r=>r.rating==="below");
+  const missing=sub.ratings.filter(r=>r.rating!=="meets"&&!r.note).length;
+  sheet(`<h2>Submit ${sub.farm}${sub.block?" · "+esc(sub.block):""}</h2>
+    <p>${sub.ratings.length} rating${sub.ratings.length===1?"":"s"} from ${esc(sub.who)} (${sub.role}). Other people can add theirs for the same farm later.</p>
+    <ul>
+      ${c.length?`<li><span class="chip critical">${c.length} Critical</span> ${c.map(r=>esc(splitTitle(r.item)[0])).join(", ")}</li>`:""}
+      ${b.length?`<li><span class="chip below">${b.length} Below</span> go to the Fix-It review</li>`:""}
+      ${missing?`<li style="color:#c96f00">${missing} Below/Critical item${missing>1?"s have":" has"} no note</li>`:""}
+    </ul>
+    <div class="acts"><button class="link" data-close>Keep editing</button><button class="primary" id="go">Submit</button></div>`);
+  $("#go").onclick=async()=>{
+    $("#go").disabled=true;
+    let sent=false;
+    if(online()&&navigator.onLine){ try{await send(JSON.parse(JSON.stringify(sub)));sent=true}catch(e){} }
+    if(!sent) setOutbox(outbox().concat([sub]));
+    S.ratings={}; S.potential={}; save(); renderAll(); fetchPrev();
+    sheet(`<h2>${sent?"Submitted":"Saved on this phone"}</h2>
+      <p>${sent?"Thanks. Your ratings are in the farm record."
+        : online()?"No signal right now. It will send automatically when you're back online."
+        :"The form isn't connected to the database yet, so this is kept on the phone until it is."}</p>
+      ${c.length?`<p style="color:#c9251c;margin-top:-6px">You marked ${c.length} item${c.length>1?"s":""} Critical. Tell the AM and Jose today.</p>`:""}
+      <div class="acts"><button class="primary" data-close>Done</button></div>`);
+  };
+}
+
+/* ───────────── Photos ───────────── */
+let photoFor=null;
+function compress(file){
+  return new Promise((res,rej)=>{
+    const img=new Image(), url=URL.createObjectURL(file);
+    img.onload=()=>{const m=1280,s=Math.min(1,m/Math.max(img.width,img.height));
+      const c=document.createElement("canvas");c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);
+      c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL("image/jpeg",.72))};
+    img.onerror=rej; img.src=url;
+  });
+}
+$("#cam").addEventListener("change",async e=>{
+  const f=e.target.files[0]; e.target.value=""; if(!f||!photoFor) return;
+  try{ const d=await compress(f); const r=S.ratings[photoFor]||(S.ratings[photoFor]={});
+    (r.photos=r.photos||[]).push(d); save(); rerenderItem(photoFor);
+  }catch(err){toast("Couldn't read that photo")}
+});
+
+/* ───────────── Events ───────────── */
+function rerenderItem(id){
+  const el=document.querySelector(`.item[data-id="${id}"]`); if(!el) return;
+  const open=!el.querySelector(".std").hidden;
+  el.outerHTML=renderItem(ITEM_BY_ID[id]);
+  if(open){const n=document.querySelector(`.item[data-id="${id}"]`);n.querySelector(".std").hidden=false;n.querySelector(".info").setAttribute("aria-expanded","true")}
+  const card=document.querySelector(`.item[data-id="${id}"]`).closest(".card");
+  const its=[...card.querySelectorAll(".item")];
+  card.querySelector(".cap").textContent=`${its.filter(i=>S.ratings[i.dataset.id]?.rating).length} of ${its.length}`;
+  renderSummary();
+}
+
+$("#content").addEventListener("click",e=>{
+  const item=e.target.closest(".item");
+  if(item){
+    const id=item.dataset.id;
+    const rb=e.target.closest(".rate button");
+    if(rb){ const r=S.ratings[id]||(S.ratings[id]={}); r.rating = r.rating===rb.dataset.r ? "" : rb.dataset.r;
+      if(navigator.vibrate) navigator.vibrate(8); save(); rerenderItem(id);
+      if(r.rating&&r.rating!=="meets") document.querySelector(`.item[data-id="${id}"] textarea`)?.focus({preventScroll:true});
+      return; }
+    const act=e.target.closest("[data-act]")?.dataset.act;
+    if(act==="info"){ const std=item.querySelector(".std"); std.hidden=!std.hidden; e.target.closest(".info").setAttribute("aria-expanded",!std.hidden); }
+    if(act==="photo"){ photoFor=id; $("#cam").click(); }
+    if(act==="rmphoto"){ S.ratings[id].photos.splice(+e.target.dataset.i,1); save(); rerenderItem(id); }
+    return;
+  }
+  const ob=e.target.closest("[data-popt] button");
+  if(ob){ const k=ob.parentElement.dataset.popt, v=ob.textContent;
+    S.potential[k] = S.potential[k]===v ? "" : v;
+    ob.parentElement.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",b.textContent===S.potential[k]));
+    save(); renderSummary(); }
+});
+$("#content").addEventListener("input",e=>{
+  const item=e.target.closest(".item");
+  if(item&&e.target.dataset.f){ const r=S.ratings[item.dataset.id]||(S.ratings[item.dataset.id]={}); r[e.target.dataset.f]=e.target.value; save(); return; }
+  if(e.target.dataset.p){ S.potential[e.target.dataset.p]=e.target.value; save(); renderSummary(); }
+});
+$("#tabs").addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  S.tab=b.dataset.tab; renderTabs(); renderContent();
+  const t=$(".tabs"); if(t.getBoundingClientRect().top<=0) window.scrollTo({top:t.offsetTop-0,behavior:"smooth"});
+});
+document.querySelectorAll(".seg[data-field]").forEach(sg=>sg.addEventListener("click",e=>{
+  const b=e.target.closest("button"); if(!b) return;
+  S[sg.dataset.field]=b.dataset.v;
+  sg.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));
+  save(); if(sg.dataset.field==="crop"){renderTabs();renderContent();} renderSummary();
+}));
+$("#farm").addEventListener("change",e=>{S.farm=e.target.value;loadDraft();renderAll()});
+$("#block").addEventListener("change",e=>{S.block=e.target.value.trim();loadDraft();renderAll()});
+$("#who").addEventListener("input",e=>{S.who=e.target.value.trim();save();renderSummary()});
+["fm","variety","acres","planted","rootstock"].forEach(k=>$("#"+k).addEventListener("input",e=>{S.info[k]=e.target.value;save()}));
+$("#detailsBtn").addEventListener("click",()=>{const d=$("#details");d.classList.toggle("hidden");$("#detailsBtn").textContent=d.classList.contains("hidden")?"Block details":"Hide block details"});
+$("#submit").addEventListener("click",confirmSubmit);
+$("#sheet").addEventListener("click",e=>{if(e.target.id==="sheet"||e.target.closest("[data-close]")) $("#sheet").classList.remove("show")});
+window.addEventListener("online",()=>{renderStatus();flush()});
+window.addEventListener("offline",renderStatus);
+
+function sheet(h){$("#sheetCard").innerHTML=h;$("#sheet").classList.add("show")}
+let tT; function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(tT);tT=setTimeout(()=>t.classList.remove("show"),2400)}
+function fmtDate(s){try{return new Date(s).toLocaleDateString(undefined,{month:"short",day:"numeric"})}catch(e){return""}}
+
+/* ───────────── Init ───────────── */
+$("#farm").innerHTML=`<option value="">Choose…</option>`+Object.keys(FARMS).map(f=>`<option>${f}</option>`).join("");
+const me=LS.get("glf-audit:me",{}); S.who=me.who||""; S.role=me.role||"FM";
+renderAll(); flush();
+</script>
+</body>
+</html>
